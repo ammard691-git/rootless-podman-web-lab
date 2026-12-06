@@ -1,0 +1,38 @@
+name: lab-check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint the scripts
+        run: shellcheck scripts/*.sh
+
+      - name: Check the Quadlet unit turns into a valid service
+        run: |
+          mkdir -p /tmp/quadlet
+          cp quadlet/podman-lab-web.container /tmp/quadlet/
+          QUADLET_UNIT_DIRS=/tmp/quadlet /usr/libexec/podman/quadlet -dryrun -user
+
+      - name: Build the image (rootless)
+        run: podman build -t localhost/podman-lab-web:1.0 app
+
+      - name: Run it with a published port and a read-only volume
+        run: |
+          mkdir -p "$HOME/podman-lab/content"
+          echo "If you can read this through port 8080, the volume works." > "$HOME/podman-lab/content/notes.txt"
+          podman run -d --name podman-lab-web -p 8080:8080 \
+            -v "$HOME/podman-lab/content:/var/www/html/shared:ro,Z" \
+            localhost/podman-lab-web:1.0
+          for i in $(seq 1 15); do curl -fsS http://localhost:8080/ >/dev/null && break; sleep 1; done
+          curl -fsS http://localhost:8080/ | grep 'rootless podman'
+          curl -fsS http://localhost:8080/shared/notes.txt | grep 'volume works'
+
+      - name: Show logs if something failed
+        if: failure()
+        run: podman logs podman-lab-web || true
