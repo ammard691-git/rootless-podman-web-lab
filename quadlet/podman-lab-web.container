@@ -1,0 +1,22 @@
+# Quadlet unit: podman turns this file into podman-lab-web.service.
+# Copy it to ~/.config/containers/systemd/ and run: systemctl --user daemon-reload
+[Unit]
+Description=Rootless podman lab web server
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=podman-lab-web
+Image=localhost/podman-lab-web:1.0
+# host port 8080 -> container port 8080 (rootless users cannot bind ports below 1024)
+PublishPort=8080:8080
+# %h is the user's home directory.
+# ro = the container may only read it; Z = relabel it container_file_t for SELinux.
+Volume=%h/podman-lab/content:/var/www/html/shared:ro,Z
+
+[Service]
+Restart=on-failure
+
+[Install]
+# Start with the user's systemd. With linger on, that means at boot.
+WantedBy=default.target
