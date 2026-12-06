@@ -1,0 +1,15 @@
+# Base image: Red Hat's free UBI 9 Apache image.
+# - Free to pull, no registry login needed.
+# - Runs as a non-root user (UID 1001) and listens on port 8080, not 80.
+FROM registry.access.redhat.com/ubi9/httpd-24:latest
+
+LABEL org.opencontainers.image.title="podman-lab-web" \
+      org.opencontainers.image.description="Small web page for a rootless podman + systemd lab"
+
+# Bake the page into the image. This part never changes at runtime.
+COPY index.html /var/www/html/index.html
+
+# The container listens here (documentation only; -p does the real publishing).
+EXPOSE 8080
+
+# No CMD needed: the base image already starts httpd in the foreground.
